@@ -1,7 +1,9 @@
 package fr.micodes.media2ha
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -27,5 +29,26 @@ class MqttClientManagerTest {
         assertTrue(MqttClientManager.acceptsWork(closed = false, executorShutdown = false))
         assertFalse(MqttClientManager.acceptsWork(closed = true, executorShutdown = false))
         assertFalse(MqttClientManager.acceptsWork(closed = false, executorShutdown = true))
+    }
+
+    @Test
+    fun `connect options carry the username and password`() {
+        val options = MqttClientManager.connectOptions("user", "secret".toCharArray(), "will/topic")
+        assertEquals("user", options.userName)
+        assertArrayEquals("secret".toCharArray(), options.password)
+    }
+
+    @Test
+    fun `connect options skip credentials when the username is blank`() {
+        val options = MqttClientManager.connectOptions("", "secret".toCharArray(), "will/topic")
+        assertNull(options.userName)
+        assertNull(options.password)
+    }
+
+    @Test
+    fun `connect options tolerate a username without a password`() {
+        val options = MqttClientManager.connectOptions("user", null, "will/topic")
+        assertEquals("user", options.userName)
+        assertNull(options.password)
     }
 }

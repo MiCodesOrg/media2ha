@@ -85,18 +85,7 @@ class MqttClientManager(
         connecting = true
         try {
             val newClient = MqttClient(serverUri, clientId, MemoryPersistence())
-            val options = MqttConnectOptions().apply {
-                isAutomaticReconnect = true
-                isCleanSession = false
-                connectionTimeout = 10
-                keepAliveInterval = 60
-                maxInflight = 10
-                if (!username.isNullOrBlank()) {
-                    userName = username
-                    this.password = password
-                }
-                setWill(willTopic, Topics.PAYLOAD_OFFLINE.toByteArray(), 1, true)
-            }
+            val options = connectOptions(username, password, willTopic)
 
             newClient.setCallback(object : MqttCallbackExtended {
                 override fun connectComplete(reconnect: Boolean, serverURI: String?) {
@@ -207,6 +196,20 @@ class MqttClientManager(
             val random = (1000..9999).random()
             return "media2ha_tmp_${deviceId.take(32)}_$random"
         }
+
+        fun connectOptions(username: String?, password: CharArray?, willTopic: String): MqttConnectOptions =
+            MqttConnectOptions().also { options ->
+                options.isAutomaticReconnect = true
+                options.isCleanSession = false
+                options.connectionTimeout = 10
+                options.keepAliveInterval = 60
+                options.maxInflight = 10
+                if (!username.isNullOrBlank()) {
+                    options.userName = username
+                    if (password != null) options.password = password
+                }
+                options.setWill(willTopic, Topics.PAYLOAD_OFFLINE.toByteArray(), 1, true)
+            }
 
         /** Capped exponential backoff for a failed initial connect: 5, 10, 20, 40, 60, 60… */
         fun retryDelaySeconds(attempt: Int): Int =
